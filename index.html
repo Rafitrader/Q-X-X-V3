@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QX Signal Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      height: 100vh;
+      font-family: 'Share Tech Mono', monospace;
+      color: #00ffcc;
+      background: black;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    canvas#matrixCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    .glitch {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(0deg, transparent 0px, rgba(0,255,0,0.01) 2px, transparent 4px);
+      animation: glitchAnim 2s infinite;
+      z-index: 0;
+    }
+
+    @keyframes glitchAnim {
+      0% { opacity: 0.02; }
+      50% { opacity: 0.05; }
+      100% { opacity: 0.02; }
+    }
+
+    .container {
+      z-index: 1;
+      background: rgba(0, 255, 153, 0.08);
+      border: 1px solid #00ffcc;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 30px #00ffcc;
+      max-width: 600px;
+      width: 90%;
+      text-align: center;
+    }
+
+    h2 {
+      font-size: 26px;
+      margin-bottom: 20px;
+      text-shadow: 0 0 5px #00ffcc, 0 0 10px #00ffcc;
+    }
+
+    select, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      border-radius: 6px;
+      font-size: 16px;
+      border: none;
+      font-family: inherit;
+    }
+
+    select {
+      background: #001f1f;
+      color: #00ffcc;
+      border: 1px solid #00ffcc;
+    }
+
+    button {
+      background: #00ffcc;
+      color: black;
+      font-weight: bold;
+      box-shadow: 0 0 10px #00ffcc;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #00aa99;
+      box-shadow: 0 0 15px #00ffcc;
+    }
+
+    .output-box {
+      margin-top: 20px;
+      padding: 20px;
+      background: rgba(0, 255, 153, 0.05);
+      border: 1px dashed #00ffcc;
+      border-radius: 10px;
+      min-height: 180px;
+      white-space: pre-line;
+      font-size: 15px;
+      overflow-y: auto;
+      text-align: left;
+      transition: all 0.3s ease;
+    }
+
+    .editable {
+      outline: none;
+      border: 1px solid #00ffcc;
+      background: rgba(0,255,153,0.1);
+    }
+
+    .typing {
+      border-right: 2px solid #00ffcc;
+      white-space: pre;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrixCanvas"></canvas>
+  <div class="glitch"></div>
+
+  <div class="container">
+    <h2>👾 QX Signal Generator</h2>
+    <select id="pairSelector">
+      <option value="USD/EGP (OTC)">USD/EGP (OTC)</option>
+      <option value="USD/PKR (OTC)">USD/PKR (OTC)</option>
+      <option value="USD/MXN (OTC)">USD/MXN (OTC)</option>
+      <option value="USD/DZD (OTC)">USD/DZD (OTC)</option>
+      <option value="USD/ARS (OTC)">USD/ARS (OTC)</option>
+      <option value="USD/COP (OTC)">USD/COP (OTC)</option>
+      <option value="NZD/CAD (OTC)">NZD/CAD (OTC)</option>
+      <option value="USD/TRY (OTC)">USD/TRY (OTC)</option>
+    </select>
+    <button onclick="generateSignal()">⚡ Generate Signal</button>
+    <div id="output" class="output-box typing" onclick="clickCounter()"></div>
+  </div>
+
+  <script>
+    let clickCount = 0;
+    let lastGeneratedMinute = null;
+    let cachedSignal = "";
+
+    function generateSignal() {
+      const now = new Date();
+      const currentMinute = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + "-" + now.getHours() + "-" + now.getMinutes();
+
+      if (lastGeneratedMinute === currentMinute && cachedSignal) {
+        typeText("output", cachedSignal, 15);
+        return;
+      }
+
+      const pair = document.getElementById("pairSelector").value;
+      const direction = Math.random() > 0.5 ? "CALL" : "DOWN";
+      now.setMinutes(now.getMinutes() + 3);
+      const timeStr = now.toTimeString().split(' ')[0].slice(0,5);
+      const confidence = Math.floor(Math.random() * 36) + 60; // 60 to 95
+
+      const signal = `🌐✨ PREMIUM SIGNAL ALERT ✨🌐
+
+╭═━═◤QX🔥𝙁𝙞𝙧𝙚𝙎𝙞𝙜𝙣𝙖𝙡𝙨™◢═━═╮
+
+🐉 PAIR: ${pair}
+
+🕰️ TIME: ${timeStr}
+
+⏳ EXPIRY: M1 (1 Minute)
+
+📉 DIRECTION: ${direction}
+
+🔥 CONFIDENCE: ${confidence}% ✅
+
+╰═━═◤ Happy Tradin ◢━═━═━╯`;
+
+      lastGeneratedMinute = currentMinute;
+      cachedSignal = signal;
+      typeText("output", signal, 15);
+    }
+
+    function typeText(id, text, speed) {
+      const el = document.getElementById(id);
+      el.innerText = "";
+      el.classList.remove("editable");
+      let i = 0;
+      const interval = setInterval(() => {
+        if (i < text.length) {
+          el.innerText += text.charAt(i);
+          i++;
+        } else {
+          clearInterval(interval);
+        }
+      }, speed);
+    }
+
+    function clickCounter() {
+      clickCount++;
+      if (clickCount >= 7) {
+        const output = document.getElementById("output");
+        output.contentEditable = true;
+        output.classList.add("editable");
+        output.focus();
+        clickCount = 0;
+      }
+    }
+
+    // Matrix Background
+    const canvas = document.getElementById("matrixCanvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+
+    const matrix = "01".split("");
+    const font_size = 14;
+    const columns = canvas.width / font_size;
+    const drops = Array(Math.floor(columns)).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#00ffcc";
+      ctx.font = font_size + "px monospace";
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = matrix[Math.floor(Math.random() * matrix.length)];
+        ctx.fillText(text, i * font_size, drops[i] * font_size);
+
+        if (drops[i] * font_size > canvas.height && Math.random() > 0.975)
+          drops[i] = 0;
+
+        drops[i]++;
+      }
+    }
+
+    setInterval(drawMatrix, 33);
+  </script>
+</body>
+</html>
